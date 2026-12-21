@@ -1,3 +1,4 @@
+// UBAH 1: paket bcrypt sesuai SRS 4.3
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
@@ -14,8 +15,9 @@ function buatToken(user) {
 }
 
 async function simpanRefresh(userId, refreshToken) {
+  // UBAH 2: kolom kedaluwarsa sesuai RAT
   await db.query(
-    `INSERT INTO refresh_token (user_id, token_hash, expires_at)
+    `INSERT INTO refresh_token (user_id, token_hash, kedaluwarsa)
      VALUES ($1, $2, NOW() + INTERVAL '7 days')`,
     [userId, hash(refreshToken)]
   );
@@ -75,15 +77,18 @@ exports.refresh = async (req, res) => {
     try { payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET); }
     catch { return res.status(401).json({ pesan: 'Refresh token tidak valid' }); }
 
+    // UBAH 3: token yang dicabut atau kedaluwarsa ditolak
     const tersimpan = await db.query(
-      'SELECT id FROM refresh_token WHERE token_hash = $1 AND expires_at > NOW()', [hash(refreshToken)]);
+      `SELECT id FROM refresh_token
+       WHERE token_hash = $1 AND dicabut = FALSE AND kedaluwarsa > NOW()`, [hash(refreshToken)]);
     if (!tersimpan.rowCount) return res.status(401).json({ pesan: 'Refresh token sudah tidak berlaku' });
 
     const u = await db.query('SELECT * FROM users WHERE id = $1', [payload.id]);
     const user = u.rows[0];
     if (!user || !user.aktif) return res.status(401).json({ pesan: 'Akun tidak aktif' });
 
-    await db.query('DELETE FROM refresh_token WHERE token_hash = $1', [hash(refreshToken)]);
+    // UBAH 4: putar token, token lama ditandai dicabut lalu keluarkan token baru
+    await db.query('UPDATE refresh_token SET dicabut = TRUE WHERE token_hash = $1', [hash(refreshToken)]);
     const token = buatToken(user);
     await simpanRefresh(user.id, token.refreshToken);
     res.json(token);
@@ -96,7 +101,8 @@ exports.refresh = async (req, res) => {
 exports.logout = async (req, res) => {
   try {
     const { refreshToken } = req.body;
-    if (refreshToken) await db.query('DELETE FROM refresh_token WHERE token_hash = $1', [hash(refreshToken)]);
+    // UBAH 5: REQ-AUTH-06, refresh token dicabut di server
+    if (refreshToken) await db.query('UPDATE refresh_token SET dicabut = TRUE WHERE token_hash = $1', [hash(refreshToken)]);
     res.json({ pesan: 'Berhasil keluar' });
   } catch (e) {
     console.error(e);

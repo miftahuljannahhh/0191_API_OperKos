@@ -6,6 +6,8 @@ function akun(d, { password = true } = {}) {
   if (!d.nama || !String(d.nama).trim()) e.nama = 'Nama wajib diisi';
   else if (String(d.nama).length > 100) e.nama = 'Nama maksimal 100 karakter';
   if (!d.email || !EMAIL.test(d.email)) e.email = 'Email tidak valid';
+  // TAMBAHAN 1: email maksimal 120 karakter (RAT users.email VARCHAR(120))
+  else if (String(d.email).length > 120) e.email = 'Email maksimal 120 karakter';
   if (!/^\d{10,15}$/.test(d.no_hp || '')) e.no_hp = 'Nomor HP harus angka 10-15 digit';
   if (password) {
     if (!d.password || d.password.length < 8) e.password = 'Password minimal 8 karakter';
@@ -21,6 +23,8 @@ function barang(d, { fotoWajib = false, file = null } = {}) {
   if (judul.length < 3 || judul.length > 100) e.judul = 'Judul 3-100 karakter';
   if (d.harga === undefined || d.harga === '' || isNaN(Number(d.harga)) || Number(d.harga) < 0)
     e.harga = 'Harga harus angka dan minimal 0';
+  // TAMBAHAN 2: batas NUMERIC(12,2) pada RAT
+  else if (Number(d.harga) > 9999999999.99) e.harga = 'Harga terlalu besar';
   if (!d.kategori_id) e.kategori_id = 'Kategori wajib dipilih';
   if (!KONDISI.includes(d.kondisi)) e.kondisi = 'Kondisi: Seperti Baru, Bagus, atau Layak Pakai';
   const desk = (d.deskripsi || '').trim();
