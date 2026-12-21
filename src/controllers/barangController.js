@@ -27,16 +27,14 @@ function filter(req, cond, val) {
   }
 }
 
+// UBAH 1: GET /api/barang (SRS 4.3: satu endpoint untuk katalog dan Barang Saya)
+//  - tanpa ?tipe             : katalog, barang Tersedia milik pengguna lain (REQ-BRG-03)
+//  - ?tipe=saya              : Barang Saya, semua barang milik sendiri (REQ-BRG-03)
+//  - ?search=, ?kategori_id= : pencarian dan filter (REQ-BRG-05)
 exports.list = async (req, res) => {
-  const cond = ["b.status = 'Tersedia'", 'b.penjual_id <> $1'];
-  const val = [req.user.id];
-  filter(req, cond, val);
-  const r = await db.query(`${SELECT} WHERE ${cond.join(' AND ')} ORDER BY b.dibuat DESC`, val);
-  res.json(r.rows);
-};
-
-exports.saya = async (req, res) => {
-  const cond = ['b.penjual_id = $1'];
+  const cond = req.query.tipe === 'saya'
+    ? ['b.penjual_id = $1']
+    : ["b.status = 'Tersedia'", 'b.penjual_id <> $1'];
   const val = [req.user.id];
   filter(req, cond, val);
   const r = await db.query(`${SELECT} WHERE ${cond.join(' AND ')} ORDER BY b.dibuat DESC`, val);
