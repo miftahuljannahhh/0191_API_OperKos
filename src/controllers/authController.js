@@ -4,6 +4,8 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const db = require('../config/db');
 const v = require('../utils/validasi');
+// TAMBAHAN 1: pembatasan login gagal (SRS 5.3)
+const batasLogin = require('../utils/batasLogin');
 
 const hash = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
@@ -52,11 +54,20 @@ exports.login = async (req, res) => {
     const { email, password } = req.body;
     if (!email || !password) return res.status(400).json({ pesan: 'Email dan password wajib diisi' });
 
-    const r = await db.query('SELECT * FROM users WHERE email = $1', [email.toLowerCase()]);
+    // TAMBAHAN 2: tolak bila akun ini sudah 5 kali gagal login dalam 15 menit
+    const kunci = String(email).trim().toLowerCase();
+    const sisaMenit = batasLogin.sisaMenitTerkunci(kunci);
+    if (sisaMenit > 0) {
+      return res.status(429).json({ pesan: `Terlalu banyak percobaan login. Coba lagi dalam ${sisaMenit} menit` });
+    }
+
+    const r = await db.query('SELECT * FROM users WHERE email = $1', [kunci]);
     const user = r.rows[0];
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      batasLogin.catatGagal(kunci); // TAMBAHAN 3
       return res.status(401).json({ pesan: 'Email atau password salah' });
     }
+    batasLogin.hapus(kunci); // TAMBAHAN 4: hitungan direset setelah login berhasil
     if (!user.aktif) return res.status(403).json({ pesan: 'Akun dinonaktifkan' });
 
     const token = buatToken(user);
