@@ -37,11 +37,17 @@ exports.update = async (req, res) => {
   if (id === req.user.id && (aktif === false || (role !== undefined && role !== 'ADMIN')))
     return res.status(409).json({ pesan: 'Admin tidak dapat menonaktifkan atau menurunkan peran akunnya sendiri' });
 
+  const lama = await db.query('SELECT role FROM users WHERE id = $1', [id]); // TAMBAHAN 1: peran sebelum diubah
   const r = await db.query(
     `UPDATE users SET nama = COALESCE($1, nama), role = COALESCE($2, role), aktif = COALESCE($3, aktif)
      WHERE id = $4 RETURNING ${KOLOM}`,
     [nama !== undefined ? String(nama).trim() : null, role ?? null, aktif ?? null, id]);
   if (!r.rowCount) return res.status(404).json({ pesan: 'Pengguna tidak ditemukan' });
+  // TAMBAHAN 2: akun yang dinonaktifkan atau diubah perannya harus login ulang,
+  // jadi refresh token miliknya dicabut
+  if (aktif === false || (role !== undefined && role !== lama.rows[0].role)) {
+    await db.query('UPDATE refresh_token SET dicabut = TRUE WHERE user_id = $1 AND dicabut = FALSE', [id]);
+  }
   res.json(r.rows[0]);
 };
 
