@@ -21,7 +21,7 @@ function filter(req, cond, val) {
     val.push(`%${search}%`);
     cond.push(`(b.judul ILIKE $${val.length} OR b.deskripsi ILIKE $${val.length})`);
   }
-  if (req.query.kategori_id) {
+  if (/^\d+$/.test(String(req.query.kategori_id || ''))) { // UBAH 2: filter kategori hanya bila berupa angka
     val.push(req.query.kategori_id);
     cond.push(`b.kategori_id = $${val.length}`);
   }

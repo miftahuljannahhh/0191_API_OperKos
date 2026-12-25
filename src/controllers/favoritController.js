@@ -16,8 +16,8 @@ exports.list = async (req, res) => {
 
 exports.create = async (req, res) => {
   const { barang_id } = req.body;
-  const catatan = (req.body.catatan || '').trim();
-  if (!barang_id) return salah(res, 'barang_id', 'Barang wajib dipilih');
+  const catatan = String(req.body.catatan || '').trim();
+  if (!/^\d+$/.test(String(barang_id ?? ''))) return salah(res, 'barang_id', 'Barang wajib dipilih'); // UBAH 1: wajib angka
   if (catatan.length > 200) return salah(res, 'catatan', 'Catatan maksimal 200 karakter');
 
   const b = await db.query('SELECT penjual_id FROM barang WHERE id = $1', [barang_id]);
@@ -35,7 +35,7 @@ exports.create = async (req, res) => {
 };
 
 exports.update = async (req, res) => {
-  const catatan = (req.body.catatan || '').trim();
+  const catatan = String(req.body.catatan || '').trim();
   if (catatan.length > 200) return salah(res, 'catatan', 'Catatan maksimal 200 karakter');
   const r = await db.query('UPDATE favorit SET catatan = $1 WHERE id = $2 AND user_id = $3 RETURNING id',
     [catatan || null, req.params.id, req.user.id]);

@@ -25,7 +25,7 @@ function barang(d, { fotoWajib = false, file = null } = {}) {
     e.harga = 'Harga harus angka dan minimal 0';
   // TAMBAHAN 2: batas NUMERIC(12,2) pada RAT
   else if (Number(d.harga) > 9999999999.99) e.harga = 'Harga terlalu besar';
-  if (!d.kategori_id) e.kategori_id = 'Kategori wajib dipilih';
+  if (!/^\d+$/.test(String(d.kategori_id ?? ''))) e.kategori_id = 'Kategori wajib dipilih'; // UBAH 1: wajib angka
   if (!KONDISI.includes(d.kondisi)) e.kondisi = 'Kondisi: Seperti Baru, Bagus, atau Layak Pakai';
   const desk = (d.deskripsi || '').trim();
   if (!desk) e.deskripsi = 'Deskripsi wajib diisi';
