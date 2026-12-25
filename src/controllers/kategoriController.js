@@ -5,6 +5,13 @@ const cekNama = (nama) => {
   return n.length < 3 || n.length > 50 ? 'Nama kategori 3-50 karakter' : null;
 };
 
+// TAMBAHAN 1: REQ-KAT-01, nama kategori tidak boleh sama walau beda huruf besar/kecil
+async function namaKembar(nama, kecualiId = 0) {
+  const r = await db.query('SELECT 1 FROM kategori WHERE LOWER(nama) = LOWER($1) AND id <> $2', [nama.trim(), kecualiId]);
+  return r.rowCount > 0;
+}
+const tolakKembar = (res) => res.status(409).json({ pesan: 'Kategori sudah ada', errors: { nama: 'Kategori sudah ada' } });
+
 exports.list = async (req, res) => {
   const search = (req.query.search || '').trim();
   const r = await db.query(
@@ -15,6 +22,7 @@ exports.list = async (req, res) => {
 exports.create = async (req, res) => {
   const msg = cekNama(req.body.nama);
   if (msg) return res.status(400).json({ pesan: 'Data tidak valid', errors: { nama: msg } });
+  if (await namaKembar(req.body.nama)) return tolakKembar(res); // TAMBAHAN 2
   try {
     const r = await db.query('INSERT INTO kategori (nama) VALUES ($1) RETURNING id, nama', [req.body.nama.trim()]);
     res.status(201).json(r.rows[0]);
@@ -27,6 +35,7 @@ exports.create = async (req, res) => {
 exports.update = async (req, res) => {
   const msg = cekNama(req.body.nama);
   if (msg) return res.status(400).json({ pesan: 'Data tidak valid', errors: { nama: msg } });
+  if (await namaKembar(req.body.nama, req.params.id)) return tolakKembar(res); // TAMBAHAN 3
   try {
     const r = await db.query('UPDATE kategori SET nama = $1 WHERE id = $2 RETURNING id, nama', [req.body.nama.trim(), req.params.id]);
     if (!r.rowCount) return res.status(404).json({ pesan: 'Kategori tidak ditemukan' });
