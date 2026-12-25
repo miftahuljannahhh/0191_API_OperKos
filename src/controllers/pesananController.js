@@ -15,8 +15,9 @@ const STATUS = ['Diajukan', 'Disetujui', 'Selesai', 'Dibatalkan'];
 
 exports.create = async (req, res) => {
   const { barang_id } = req.body;
-  const catatan = (req.body.catatan || '').trim();
-  if (!barang_id) return res.status(400).json({ pesan: 'Data tidak valid', errors: { barang_id: 'Barang wajib dipilih' } });
+  const catatan = String(req.body.catatan || '').trim();
+  // UBAH 1: barang_id wajib berupa angka
+  if (!/^\d+$/.test(String(barang_id ?? ''))) return res.status(400).json({ pesan: 'Data tidak valid', errors: { barang_id: 'Barang wajib dipilih' } });
   if (catatan.length > 300)
     return res.status(400).json({ pesan: 'Data tidak valid', errors: { catatan: 'Catatan maksimal 300 karakter' } });
 
@@ -66,7 +67,7 @@ exports.ubahStatus = async (req, res) => {
   try {
     await client.query('BEGIN');
     const r = await client.query(
-      `SELECT p.*, b.penjual_id FROM pesanan p JOIN barang b ON b.id = p.barang_id
+      `SELECT p.*, b.penjual_id, b.status AS status_barang FROM pesanan p JOIN barang b ON b.id = p.barang_id
        WHERE p.id = $1 FOR UPDATE OF p`, [req.params.id]);
     const p = r.rows[0];
     if (!p) { await client.query('ROLLBACK'); return res.status(404).json({ pesan: 'Pesanan tidak ditemukan' }); }
@@ -79,9 +80,20 @@ exports.ubahStatus = async (req, res) => {
       (penjual && p.status === 'Disetujui' && ['Selesai', 'Dibatalkan'].includes(status)) ||
       (pembeli && ['Diajukan', 'Disetujui'].includes(p.status) && status === 'Dibatalkan');
     if (!boleh) { await client.query('ROLLBACK'); return res.status(409).json({ pesan: 'Perubahan status tidak diizinkan' }); }
+    // TAMBAHAN 1: barang yang sudah Terjual tidak dapat disetujui atau diselesaikan lagi
+    if (p.status_barang === 'Terjual' && status !== 'Dibatalkan') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ pesan: 'Barang sudah terjual' });
+    }
 
     await client.query('UPDATE pesanan SET status = $1 WHERE id = $2', [status, p.id]);
-    if (status === 'Selesai') await client.query("UPDATE barang SET status = 'Terjual' WHERE id = $1", [p.barang_id]);
+    if (status === 'Selesai') {
+      await client.query("UPDATE barang SET status = 'Terjual' WHERE id = $1", [p.barang_id]);
+      // TAMBAHAN 2: pesanan aktif lain untuk barang yang sama ikut Dibatalkan dalam transaksi yang sama
+      await client.query(
+        `UPDATE pesanan SET status = 'Dibatalkan'
+         WHERE barang_id = $1 AND id <> $2 AND status IN ('Diajukan','Disetujui')`, [p.barang_id, p.id]);
+    }
     await client.query('COMMIT');
     res.json({ pesan: `Status pesanan menjadi ${status}` });
   } catch (e) {
