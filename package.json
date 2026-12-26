@@ -9,16 +9,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/miftahuljannahhh/0191_OperKosAPI.git"
+    "url": "git+https://github.com/miftahuljannahhh/0191_API_OperKos.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/miftahuljannahhh/0191_OperKosAPI/issues"
+    "url": "https://github.com/miftahuljannahhh/0191_API_OperKos/issues"
   },
-  "homepage": "https://github.com/miftahuljannahhh/0191_OperKosAPI#readme",
+  "homepage": "https://github.com/miftahuljannahhh/0191_API_OperKos#readme",
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
