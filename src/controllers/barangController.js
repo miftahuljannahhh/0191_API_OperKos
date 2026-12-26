@@ -90,9 +90,16 @@ exports.update = async (req, res) => {
     return v.kirim(res, err);
   }
   const foto = req.file ? `/uploads/${req.file.filename}` : lama.foto_url;
-  await db.query(
-    `UPDATE barang SET kategori_id=$1, judul=$2, harga=$3, kondisi=$4, deskripsi=$5, foto_url=$6 WHERE id=$7`,
-    [req.body.kategori_id, req.body.judul.trim(), req.body.harga, req.body.kondisi, req.body.deskripsi.trim(), foto, lama.id]);
+  // UBAH 3: kategori yang sudah dihapus dibalas 400 dan foto baru ikut dibuang
+  try {
+    await db.query(
+      `UPDATE barang SET kategori_id=$1, judul=$2, harga=$3, kondisi=$4, deskripsi=$5, foto_url=$6 WHERE id=$7`,
+      [req.body.kategori_id, req.body.judul.trim(), req.body.harga, req.body.kondisi, req.body.deskripsi.trim(), foto, lama.id]);
+  } catch (e) {
+    if (req.file) hapusFile(`/uploads/${req.file.filename}`);
+    if (e.code === '23503') return v.kirim(res, { kategori_id: 'Kategori tidak valid' });
+    throw e;
+  }
   if (req.file) hapusFile(lama.foto_url);
   res.json({ pesan: 'Barang diperbarui' });
 };

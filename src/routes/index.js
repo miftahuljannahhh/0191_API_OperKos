@@ -14,7 +14,8 @@ const admin = role('ADMIN');
 
 // TAMBAHAN 1: ID pada alamat harus angka, misalnya /barang/abc dibalas 404 (bukan error server)
 router.param('id', (req, res, next, id) => {
-  if (!/^\d+$/.test(id)) return res.status(404).json({ pesan: 'Data tidak ditemukan' });
+  // UBAH 2: paling banyak 9 angka, supaya tidak melewati batas tipe INT
+  if (!/^\d{1,9}$/.test(id)) return res.status(404).json({ pesan: 'Data tidak ditemukan' });
   next();
 });
 

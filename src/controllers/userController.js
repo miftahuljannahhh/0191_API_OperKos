@@ -32,6 +32,8 @@ exports.update = async (req, res) => {
   const id = Number(req.params.id);
   const { nama, role, aktif } = req.body;
   if (role !== undefined && !ROLE.includes(role)) return res.status(400).json({ pesan: 'Data tidak valid', errors: { role: 'Peran tidak valid' } });
+  // TAMBAHAN 3: status aktif hanya boleh true atau false
+  if (aktif !== undefined && typeof aktif !== 'boolean') return res.status(400).json({ pesan: 'Data tidak valid', errors: { aktif: 'Status aktif tidak valid' } });
   if (nama !== undefined && (!String(nama).trim() || String(nama).length > 100))
     return res.status(400).json({ pesan: 'Data tidak valid', errors: { nama: 'Nama wajib diisi, maksimal 100 karakter' } });
   if (id === req.user.id && (aktif === false || (role !== undefined && role !== 'ADMIN')))

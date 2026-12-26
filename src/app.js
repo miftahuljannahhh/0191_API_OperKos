@@ -13,6 +13,8 @@ app.use('/api', require('./routes'));
 
 app.use((err, req, res, next) => {
   console.error(err);
+  // TAMBAHAN 1: JSON yang rusak dibalas 400, bukan kesalahan server
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ pesan: 'Format JSON tidak valid' });
   if (err.name === 'MulterError' || /JPG atau PNG/.test(err.message)) {
     return res.status(400).json({
       pesan: 'Data tidak valid',
