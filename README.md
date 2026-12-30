@@ -44,6 +44,8 @@ Kebutuhan: Node.js (versi LTS) dan database PostgreSQL (Neon).
    DATABASE_URL=<connection string PostgreSQL>
    JWT_ACCESS_SECRET=<teks acak yang panjang>
    JWT_REFRESH_SECRET=<teks acak lain yang panjang>
+   ADMIN_EMAIL=<email Admin pertama>
+   ADMIN_PASSWORD=<password Admin pertama>
    ~~~
 
 4. Buat akun Admin: `node scripts/seedAdmin.js`
