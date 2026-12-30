@@ -52,7 +52,8 @@ exports.remove = async (req, res) => {
     if (!r.rowCount) return res.status(404).json({ pesan: 'Kategori tidak ditemukan' });
     res.json({ pesan: 'Kategori dihapus' });
   } catch (e) {
-    if (e.code === '23503') return res.status(409).json({ pesan: 'Kategori masih dipakai barang' });
+    // PostgreSQL 18 ke atas memakai kode 23001, versi sebelumnya 23503
+    if (['23001', '23503'].includes(e.code)) return res.status(409).json({ pesan: 'Kategori masih dipakai barang' });
     throw e;
   }
 };
